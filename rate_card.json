@@ -1,0 +1,38 @@
+{
+  "business_name": "QuickFix Home & Trade Services",
+  "business_phone": "+27 11 000 0000",
+  "default_hourly_rate": 500.0,
+  "callout_fee": 350.0,
+  "items": [
+    {
+      "code": "CALLOUT",
+      "name": "Standard Call-Out / Inspection",
+      "unit": "visit",
+      "unit_price": 350.0
+    },
+    {
+      "code": "LABOR_HR",
+      "name": "General Technician Labor",
+      "unit": "hour",
+      "unit_price": 500.0
+    },
+    {
+      "code": "GEYSER_CHK",
+      "name": "Geyser Leak & Valve Assessment",
+      "unit": "job",
+      "unit_price": 650.0
+    },
+    {
+      "code": "ELEC_FAULT",
+      "name": "Electrical Circuit / Light Fault Finding",
+      "unit": "job",
+      "unit_price": 550.0
+    },
+    {
+      "code": "PLUMB_MINOR",
+      "name": "Minor Tap / Pipe / Drain Fix",
+      "unit": "job",
+      "unit_price": 450.0
+    }
+  ]
+}

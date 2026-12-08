@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Quote Assistant</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #e2e8f0; padding: 24px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; color: #f8fafc; }
+    p.sub { margin: 0 0 20px; color: #94a3b8; font-size: 0.95rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    textarea, input, select {
+      width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #475569;
+      border-radius: 8px; padding: 10px 12px; font-size: 0.95rem;
+    }
+    textarea { min-height: 105px; resize: vertical; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; align-items: center; }
+    .checks label { display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; font-weight: 500; }
+    .checks input[type="checkbox"] { width: auto; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+    button, a.btn-wa {
+      background: #2563eb; color: white; border: none; border-radius: 8px;
+      padding: 10px 16px; font-size: 0.92rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover { background: #1d4ed8; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .secondary { background: #334155; }
+    .secondary:hover { background: #475569; }
+    .btn-wa { background: #16a34a; }
+    .btn-wa:hover { background: #15803d; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+    .totals-box { margin-top: 12px; text-align: right; }
+    .totals-box div { margin-top: 4px; font-size: 0.95rem; color: #cbd5e1; }
+    .totals-box .grand { font-size: 1.15rem; font-weight: 700; color: #38bdf8; }
+    ul { margin: 8px 0 0; padding-left: 20px; color: #cbd5e1; }
+    .reply-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; white-space: pre-wrap; margin-top: 8px; }
+    .error { color: #f87171; margin-top: 10px; }
+    .ok { color: #4ade80; margin-top: 8px; font-size: 0.88rem; }
+    #result, #rateCardPanel { display: none; }
+    @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Instant Quote Draft Generator</h1>
+    <p class="sub">Turn messy customer inquiries into itemized quotes with your rate card, optional 15% VAT, and 1-click WhatsApp reply.</p>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <strong id="bizHeading">Loading business rate card...</strong>
+        <button type="button" class="secondary" onclick="toggleRateCard()">Edit Rate Card</button>
+      </div>
+
+      <div id="rateCardPanel" style="margin-top:16px; border-top:1px solid #334155; padding-top:14px;">
+        <div class="row">
+          <div>
+            <label for="rc_name">Business Name</label>
+            <input id="rc_name" type="text" />
+          </div>
+          <div>
+            <label for="rc_hourly">Default Hourly Rate (ZAR)</label>
+            <input id="rc_hourly" type="number" step="10" min="1" />
+          </div>
+          <div>
+            <label for="rc_callout">Standard Call-Out Fee (ZAR)</label>
+            <input id="rc_callout" type="number" step="10" min="0" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="rc_items_json">Rate Card Items (JSON list: code, name, unit, unit_price)</label>
+          <textarea id="rc_items_json" style="min-height:130px; font-family:ui-monospace, monospace; font-size:0.85rem;"></textarea>
+        </div>
+        <div class="actions">
+          <button type="button" onclick="saveRateCard()">Save Rate Card</button>
+          <span id="rcStatus" class="ok"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="raw_message">Customer Inquiry</label>
+      <textarea id="raw_message" placeholder="e.g. hi please help, geyser leaking on ceiling in main bathroom and two outside lights not working. can someone come tomorrow morning? im Sipho, 082 555 0194"></textarea>
+
+      <div class="row">
+        <div>
+          <label for="currency">Currency</label>
+          <select id="currency">
+            <option value="ZAR" selected>ZAR (R)</option>
+            <option value="USD">USD ($)</option>
+          </select>
+        </div>
+        <div>
+          <label for="rate_override">Hourly Rate Override (optional)</label>
+          <input id="rate_override" type="number" placeholder="Uses rate card default" min="1" step="10" />
+        </div>
+        <div class="checks">
+          <label><input id="include_callout" type="checkbox" checked /> Include Call-Out</label>
+          <label><input id="include_vat" type="checkbox" /> Add 15% VAT</label>
+        </div>
+      </div>
+
+      <button id="submitBtn" type="button" onclick="generateQuote()">Generate Quote Draft</button>
+      <div id="error" class="error"></div>
+    </div>
+
+    <div id="result" class="card">
+      <h2 id="resTitle" style="margin:0 0 6px; font-size:1.2rem;">Quote Draft</h2>
+      <div id="meta" style="color:#94a3b8; font-size:0.9rem; margin-bottom:10px;"></div>
+      <div id="summary" style="font-weight:600; margin-bottom:10px;"></div>
+
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Item / Labor</th><th>Qty</th><th>Unit</th><th>Total</th></tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+
+      <div class="totals-box">
+        <div id="subtotalLine"></div>
+        <div id="vatLine"></div>
+        <div id="grandTotalLine" class="grand"></div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <strong>Questions to Confirm Before Final Quote:</strong>
+        <ul id="missingList"></ul>
+      </div>
+
+      <div style="margin-top:16px;">
+        <strong>Draft Reply:</strong>
+        <div id="replyText" class="reply-box"></div>
+        <div class="actions">
+          <button type="button" class="secondary" onclick="copyReply()">Copy Reply</button>
+          <a id="waLink" class="btn-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Send via WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRateCard = null;
+
+    function fmtMoney(val, curr) {
+      const num = Number(val || 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return curr === "ZAR" ? `R${num}` : `${curr} ${num}`;
+    }
+
+    async function loadRateCard() {
+      const resp = await fetch("/api/v1/rate-card");
+      currentRateCard = await resp.json();
+      document.getElementById("bizHeading").textContent =
+        `${currentRateCard.business_name} • Default Rate: R${currentRateCard.default_hourly_rate}/hr • Call-Out: R${currentRateCard.callout_fee}`;
+      document.getElementById("rc_name").value = currentRateCard.business_name;
+      document.getElementById("rc_hourly").value = currentRateCard.default_hourly_rate;
+      document.getElementById("rc_callout").value = currentRateCard.callout_fee;
+      document.getElementById("rc_items_json").value = JSON.stringify(currentRateCard.items, null, 2);
+    }
+
+    function toggleRateCard() {
+      const panel = document.getElementById("rateCardPanel");
+      panel.style.display = panel.style.display === "block" ? "none" : "block";
+    }
+
+    async function saveRateCard() {
+      const statusEl = document.getElementById("rcStatus");
+      statusEl.textContent = "";
+      try {
+        const items = JSON.parse(document.getElementById("rc_items_json").value);
+        const payload = {
+          business_name: document.getElementById("rc_name").value.trim(),
+          business_phone: currentRateCard?.business_phone || "",
+          default_hourly_rate: parseFloat(document.getElementById("rc_hourly").value),
+          callout_fee: parseFloat(document.getElementById("rc_callout").value),
+          items
+        };
+        const resp = await fetch("/api/v1/rate-card", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) throw new Error("Failed to save rate card. Check JSON fields.");
+        await loadRateCard();
+        statusEl.textContent = "Saved!";
+      } catch (e) {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = e.message;
+      }
+    }
+
+    async function generateQuote() {
+      const btn = document.getElementById("submitBtn");
+      const errEl = document.getElementById("error");
+      const resCard = document.getElementById("result");
+      errEl.textContent = "";
+
+      const raw_message = document.getElementById("raw_message").value.trim();
+      const currency = document.getElementById("currency").value;
+      const overrideRaw = document.getElementById("rate_override").value;
+      const default_hourly_rate = overrideRaw ? parseFloat(overrideRaw) : null;
+      const include_callout = document.getElementById("include_callout").checked;
+      const include_vat = document.getElementById("include_vat").checked;
+
+      if (raw_message.length < 5) {
+        errEl.textContent = "Please enter at least a short customer message.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+
+      try {
+        const resp = await fetch("/api/v1/quotes/draft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ raw_message, currency, default_hourly_rate, include_callout, include_vat })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Failed to generate quote.");
+
+        document.getElementById("resTitle").textContent = `${data.business_name} — Quote Draft`;
+        document.getElementById("meta").textContent =
+          `Customer: ${data.customer_name || "Not provided"} • Contact: ${data.contact_info || "Not provided"}`;
+        document.getElementById("summary").textContent = data.job_summary;
+
+        const tbody = document.getElementById("itemsBody");
+        tbody.innerHTML = "";
+        for (const item of data.line_items) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${item.rate_code || "-"}</td>
+            <td>${item.description}</td>
+            <td>${item.quantity}</td>
+            <td>${fmtMoney(item.unit_price, currency)}</td>
+            <td>${fmtMoney(item.line_total, currency)}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+        document.getElementById("subtotalLine").textContent = `Subtotal: ${fmtMoney(data.subtotal, currency)}`;
+        const vatEl = document.getElementById("vatLine");
+        if (data.include_vat) {
+          vatEl.style.display = "block";
+          vatEl.textContent = `VAT (15%): ${fmtMoney(data.vat_amount, currency)}`;
+        } else {
+          vatEl.style.display = "none";
+        }
+        document.getElementById("grandTotalLine").textContent =
+          `Estimated Total${data.include_vat ? " (incl. VAT)" : ""}: ${fmtMoney(data.total_with_vat, currency)}`;
+
+        const missingUl = document.getElementById("missingList");
+        missingUl.innerHTML = "";
+        for (const q of (data.missing_details || [])) {
+          const li = document.createElement("li");
+          li.textContent = q;
+          missingUl.appendChild(li);
+        }
+
+        document.getElementById("replyText").textContent = data.reply_draft;
+        const waLink = document.getElementById("waLink");
+        waLink.href = data.whatsapp_url || `https://wa.me/?text=${encodeURIComponent(data.reply_draft)}`;
+        waLink.textContent = data.whatsapp_phone
+          ? `Send via WhatsApp (+${data.whatsapp_phone})`
+          : "Share via WhatsApp";
+
+        resCard.style.display = "block";
+      } catch (e) {
+        errEl.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Quote Draft";
+      }
+    }
+
+    function copyReply() {
+      const text = document.getElementById("replyText").textContent;
+      navigator.clipboard.writeText(text);
+    }
+
+    loadRateCard();
+  </script>
+</body>
+</html>
